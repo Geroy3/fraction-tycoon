@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Mathopoly Multiplayer</title>
+<style>
+body{font-family:Arial;text-align:center;background:#f0f4f8;margin:0;}
+h1{margin:10px 0;}
+#board{display:grid;grid-template-columns:repeat(8,80px);gap:5px;justify-content:center;margin:20px auto;}
+.square{border:2px solid black;padding:10px;font-size:11px;font-weight:bold;position:relative;height:60px;}
+.yellow{background:#ffe066;} .blue{background:#74c0fc;} .green{background:#8ce99a;} .red{background:#ff8787;}
+.token{position:absolute;bottom:2px;left:2px;font-size:20px;}
+button{padding:6px 12px;margin:3px;font-size:14px;}
+#questionBox{margin-top:10px;font-size:16px;}
+#scoreboard{margin-top:10px;font-size:14px;}
+#controls{margin:10px;}
+</style>
+</head>
+<body>
+<h1>🎲 Mathopoly Multiplayer</h1>
+<div id="turnInfo"></div>
+<div id="controls">
+<button onclick="rollDice()">🎲 Roll Dice</button>
+<button onclick="restartGame()">🔄 Restart</button>
+</div>
+<div id="board"></div>
+<div id="questionBox"></div>
+<div id="answers"></div>
+<div id="scoreboard"></div>
+<script>
+const boardSize=16, winningScore=100;
+let currentPlayer=0, ownership=Array(boardSize).fill(null);
+let timer, timeLeft=10;
+
+const colors=["yellow","yellow","yellow","yellow","blue","blue","blue","blue","green","green","green","green","red","red","red","red"];
+let players=[
+{name:"Player 1", pos:0, score:0, token:"😀"},
+{name:"Player 2", pos:0, score:0, token:"😎"},
+{name:"Player 3", pos:0, score:0, token:"🧑‍🎓"},
+{name:"Player 4", pos:0, score:0, token:"👩‍🏫"}
+];
+
+const questions={
+yellow:[{q:"Which is a palindrome?",o:["121","234","567"],a:"121"},{q:"Which is a palindrome?",o:["343","456","789"],a:"343"}],
+blue:[{q:"Which is prime?",o:["9","11","15"],a:"11"},{q:"Which is prime?",o:["21","17","27"],a:"17"}],
+green:[{q:"Factor of 24?",o:["5","6","7"],a:"6"},{q:"Factor of 30?",o:["4","5","8"],a:"5"}],
+red:[{q:"Multiple of 8?",o:["12","16","18"],a:"16"},{q:"Multiple of 9?",o:["18","25","28"],a:"18"}]
+};
+
+function createBoard(){
+const board=document.getElementById("board"); board.innerHTML="";
+for(let i=0;i<boardSize;i++){
+let sq=document.createElement("div"); sq.className="square "+colors[i]; sq.id="sq"+i; sq.innerHTML=i; board.appendChild(sq);}
+updateTokens();
+}
+
+function updateTokens(){
+createBoard();
+players.forEach((p,i)=>{
+let sq=document.getElementById("sq"+p.pos);
+let tokenSpan=document.createElement("span"); tokenSpan.className="token"; tokenSpan.innerHTML=p.token; sq.appendChild(tokenSpan);
+});
+document.getElementById("turnInfo").innerHTML=players[currentPlayer].name+"'s turn 🎲";
+updateScoreboard();
+}
+
+function updateScoreboard(){
+let text=""; players.forEach(p=>{text+=p.name+": "+p.score+" | ";}); document.getElementById("scoreboard").innerHTML=text;
+}
+
+function rollDice(){
+let dice=Math.floor(Math.random()*6)+1;
+alert(players[currentPlayer].name+" rolled "+dice);
+players[currentPlayer].pos=(players[currentPlayer].pos+dice)%boardSize;
+askQuestion(colors[players[currentPlayer].pos],players[currentPlayer].pos);
+updateTokens();
+}
+
+function askQuestion(type,squareIndex){
+let qSet=questions[type]; let item=qSet[Math.floor(Math.random()*qSet.length)];
+document.getElementById("questionBox").innerHTML=item.q+" (10s)";
+document.getElementById("answers").innerHTML="";
+timeLeft=10; clearInterval(timer);
+timer=setInterval(()=>{timeLeft--; document.getElementById("questionBox").innerHTML=item.q+" ("+timeLeft+"s)"; if(timeLeft===0){clearInterval(timer); nextTurn();}},1000);
+item.o.forEach(opt=>{let btn=document.createElement("button"); btn.innerHTML=opt; btn.onclick=function(){clearInterval(timer); if(opt===item.a){players[currentPlayer].score+=10; ownership[squareIndex]=currentPlayer; checkBonus(currentPlayer); checkWinner();} nextTurn();}; document.getElementById("answers").appendChild(btn);});
+}
+
+function checkBonus(playerIndex){
+const groups={yellow:[0,1,2,3],blue:[4,5,6,7],green:[8,9,10,11],red:[12,13,14,15]};
+for(let color in groups){if(groups[color].every(i=>ownership[i]===playerIndex)){players[playerIndex].score+=20; alert(players[playerIndex].name+" completed "+color+" set! +20 bonus!");}}
+}
+
+function checkWinner(){players.forEach(p=>{if(p.score>=winningScore){alert(p.name+" WINS! 🏆");}});}
+
+function nextTurn(){currentPlayer=(currentPlayer+1)%players.length; updateTokens();}
+
+function restartGame(){players.forEach(p=>{p.pos=0;p.score=0;}); ownership.fill(null); currentPlayer=0; updateTokens(); document.getElementById("questionBox").innerHTML=""; document.getElementById("answers").innerHTML="";}
+
+createBoard(); updateTokens();
+</script>
+</body>
+</html>
